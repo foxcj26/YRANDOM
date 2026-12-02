@@ -129,6 +129,13 @@ public class YrandHostService : IHostedService
 		((WindowBase)_window).Show();
 	}
 
+	/// <summary>v2.0.0.20：恢复悬浮窗默认位置（屏幕右侧中间）并立即写入位置记忆。注意不能先置 MinValue 再走 SaveSettings——那会被 CapturePosition 用当前坐标覆盖。</summary>
+	public void ResetWindowPosition()
+	{
+		_window?.ResetToDefaultPosition();
+		_settings.Save(_settingsPath);
+	}
+
 	public void CloseWindow()
 	{
 		YrandWindow? window = _window;

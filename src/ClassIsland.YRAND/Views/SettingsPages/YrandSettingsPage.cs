@@ -476,6 +476,12 @@ public class YrandSettingsPage : SettingsPageBase, INotifyPropertyChanged
 		_service?.CloseWindow();
 	}
 
+	// v2.0.0.20：恢复悬浮窗默认位置（屏幕右侧中间）
+	private void OnResetWindowPosition(object? sender, RoutedEventArgs e)
+	{
+		_service?.ResetWindowPosition();
+	}
+
 	private void Save(params string[] alsoChanged)
 	{
 		_service?.SaveSettings();
@@ -915,7 +921,7 @@ public class YrandSettingsPage : SettingsPageBase, INotifyPropertyChanged
 		TextBlock val25 = val24;
 		((ISupportInitialize)val24).BeginInit();
 		((AvaloniaList<Control>)(object)children6).Add((Control)val24);
-		val25.Text = "每行一个名字。空行和以 # 开头的行会被忽略，改完即存即生效。悬浮窗：点一下抽人，按住拖动。";
+		val25.Text = "每行一个名字。空行和以 # 开头的行会被忽略，改完即存即生效。悬浮窗：点一下抽人，长按 2 秒后拖动（松手不抽人）。";
 		val25.TextWrapping = (TextWrapping)1;
 		((Visual)val25).Opacity = 0.7;
 		((ISupportInitialize)val25).EndInit();
@@ -1426,7 +1432,7 @@ public class YrandSettingsPage : SettingsPageBase, INotifyPropertyChanged
 		SettingsExpander obj66 = val13;
 		obj66.IconSource = (IconSource)(object)new FluentIconSource("\ue74e").ProvideValue();
 		((HeaderedItemsControl)obj66).Header = "发送 ClassIsland 提醒";
-		obj66.Description = "每抽到一人，在 ClassIsland 主界面弹提醒播报结果。可在「应用设置 → 提醒 → YRAND」里单独调音效、特效。";
+		obj66.Description = "每抽到一人，在 ClassIsland 主界面弹提醒播报结果。可在「应用设置 → 提醒 → YRANDOM」里单独调音效、特效。";
 		ToggleSwitch val92 = new ToggleSwitch();
 		ToggleSwitch val93 = val92;
 		((ISupportInitialize)val92).BeginInit();
@@ -1669,6 +1675,23 @@ public class YrandSettingsPage : SettingsPageBase, INotifyPropertyChanged
 		((Visual)crashHint).Opacity = 0.7;
 		crashRow.Children.Add((Control)crashHint);
 		((ISupportInitialize)crashExpander).EndInit();
+		// —— 悬浮窗位置记忆（v2.0.0.20） ——
+		Controls childrenPos = ((Panel)obj3).Children;
+		SettingsExpander posExpander = new SettingsExpander();
+		((ISupportInitialize)posExpander).BeginInit();
+		((AvaloniaList<Control>)(object)childrenPos).Add((Control)posExpander);
+		posExpander.IconSource = (IconSource)(object)new FluentIconSource("\ue7f4").ProvideValue();
+		((HeaderedItemsControl)posExpander).Header = "悬浮窗位置记忆";
+		posExpander.Description = "拖动悬浮窗后的位置会自动记忆，下次启动回到上次的地点；从未拖动过时默认出现在屏幕右侧中间。拖动方法：长按 2 秒后移动，松手不抽人。";
+		StackPanel posRow = new StackPanel();
+		posRow.Orientation = (Orientation)0;
+		posRow.Spacing = 10.0;
+		posExpander.Footer = (object)posRow;
+		Button posResetBtn = new Button();
+		((Interactive)posResetBtn).AddHandler((RoutedEvent)(object)Button.ClickEvent, (Delegate)new EventHandler<RoutedEventArgs>(context.RootObject.OnResetWindowPosition), (RoutingStrategies)5, false);
+		((ContentControl)posResetBtn).Content = "恢复默认位置（屏幕右侧中间）";
+		posRow.Children.Add((Control)posResetBtn);
+		((ISupportInitialize)posExpander).EndInit();
 		context.PopParent();
 		((ISupportInitialize)obj2).EndInit();
 		context.PopParent();

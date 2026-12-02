@@ -170,6 +170,20 @@ VERSIONS = [
         ],
         "color": "#9575CD",
     },
+    {
+        "ver": "2.0.0.20",
+        "title": "修复拖动松手误抽 · 位置记忆",
+        "tagline": "长按拖动松手不再触发抽选（CaptureLost 覆盖按压语义的时序根因），新增位置记忆与一键恢复默认位置",
+        "date": "2026-12-02",
+        "size": "563 KB",
+        "way": "指针状态机时序修复 + 设置页位置记忆卡片，真实编译 0 错误",
+        "highlights": [
+            "修复「长按拖动后抽人」：程序性释放捕获会同步触发 PointerCaptureLost，旧代码先释放再读状态，拖动语义被复位后误判为点击——改为先取语义快照再释放捕获，CaptureLost 加按压守卫",
+            "新增悬浮窗位置记忆：拖动后位置自动保存，下次启动回到原位；从未拖动则默认屏幕右侧中间",
+            "设置页新增「悬浮窗位置记忆」卡片，一键恢复默认位置（屏幕右侧中间）",
+        ],
+        "color": "#8E6FC8",
+    },
 ]
 
 CSS = """
@@ -291,12 +305,12 @@ for i, v in enumerate(VERSIONS):
 body = f"""
 <header>
   <h1>YRANDOM <span class="accent">·</span> 版本发布台</h1>
-  <p class="sub">ClassIsland 课堂随机点名插件 · 11 个迭代版本（自线上 v2.0.0.8 起步）</p>
+  <p class="sub">ClassIsland 课堂随机点名插件 · 12 个迭代版本（自线上 v2.0.0.8 起步）</p>
 </header>
 <div class="timeline">{''.join(cards)}</div>
 <div class="note">
   <b>安装方式</b>：ClassIsland → 插件管理 → 本地安装，选择 .cipx 包（覆盖安装前建议先卸载旧版）。<br>
-  <b>版本取舍</b>：每个版本在上一版基础上叠加，直接安装 <b>v2.0.0.19（最新）</b> 即可获得全部功能。<br>
+  <b>版本取舍</b>：每个版本在上一版基础上叠加，直接安装 <b>v2.0.0.20（最新）</b> 即可获得全部功能。<br>
   <b>公平性说明</b>：v2.0.0.10 起最终中签者在点击瞬间锁定，滑动概率 / 麦克风音量 / 连滑次数只影响表演时长，不影响抽到谁。
 </div>
 <footer>YRANDOM · ima.yrand · ClassIsland.PluginSdk 2.0.0.2 / net8.0</footer>"""

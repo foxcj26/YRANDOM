@@ -160,7 +160,7 @@ public class YrandWindow : Window
 			BorderThickness = new Thickness(1.5),
 			Child = (Control)(object)child
 		});
-		ToolTip.SetTip((Control)(object)val, (object)"YRANDOM\n点一下抽人；长按 2 秒后拖动；滑动中再点一下立即定格");
+		ToolTip.SetTip((Control)(object)val, (object)"YRANDOM\n点一下抽人；长按 2 秒后拖动（松手不抽人）；滑动中再点一下立即定格");
 		((Visual)val).Effect = (IEffect)new DropShadowDirectionEffect
 		{
 			BlurRadius = 10.0,
@@ -272,30 +272,43 @@ public class YrandWindow : Window
 			return;
 		}
 		_longPressTimer.Stop();
+		// v2.0.0.20：先取按压语义快照，再释放捕获并复位状态。
+		// 程序性 Capture(null) 会同步触发 PointerCaptureLost，旧代码先释放捕获再读
+		// _dragging/_pressMoved，此时状态已被 CaptureLost 复位为 false，
+		// 导致「长按拖动松手」被误判为点击而触发抽选（拖动后抽人的根因）。
+		bool wasDragging = _dragging;
+		bool wasPressMoved = _pressMoved;
 		_pointerDown = false;
+		_dragging = false;
+		_pressMoved = false;
 		_topmost.SuppressReassert = false;
 		((PointerEventArgs)e).Pointer.Capture((IInputElement)null);
-		if (_dragging)
+		if (wasDragging)
 		{
-			_dragging = false;
-			// 恢复默认光标与边框
+			// 拖动结束：恢复默认光标与边框，不触发抽选
 			((InputElement)this).Cursor = (Cursor?)null;
 			_knob.BorderBrush = _knobDefaultBorder;
 			_knob.BorderThickness = new Thickness(1.5);
 			CapturePosition();
 			_host.SaveSettings();
 		}
-		else if (!_pressMoved)
+		else if (!wasPressMoved)
 		{
 			// 未满 2 秒且未移动：视为点击
 			OnKnobTapped();
 		}
-		// _pressMoved：长按期内拖动未成立，既不拖动也不触发抽选
+		// wasPressMoved：长按期内拖动未成立，既不拖动也不触发抽选
 	}
 
 	private void Knob_OnPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
 	{
-		// v2.0.0.19：捕获丢失（如系统级打断）时复位状态机，避免 _pointerDown 卡死导致后续长按失效
+		// v2.0.0.20：仅当按压仍在进行时才复位；程序性释放捕获引发的 CaptureLost
+		// 到达时按压语义已由 PointerReleased 判定完毕，不得覆盖。
+		if (!_pointerDown)
+		{
+			return;
+		}
+		// 捕获丢失（如系统级打断）时复位状态机，避免 _pointerDown 卡死导致后续长按失效
 		_longPressTimer.Stop();
 		_pointerDown = false;
 		_dragging = false;
@@ -432,23 +445,37 @@ public class YrandWindow : Window
 		_topmost.Attach();
 		if (_settings.WindowX == int.MinValue || _settings.WindowY == int.MinValue)
 		{
-			// v2.0.0.17：默认位置改为屏幕右端中间（工作区右缘向内 24px，垂直居中）
-			Screen primary = ((WindowBase)this).Screens.Primary;
-			double num = ((primary != null) ? primary.Scaling : 1.0);
-			PixelRect workingArea = ((primary != null) ? primary.WorkingArea : new PixelRect(0, 0, 1920, 1080));
-			Rect bounds = ((Visual)this).Bounds;
-			int num2 = (int)Math.Ceiling(bounds.Width * num);
-			bounds = ((Visual)this).Bounds;
-			int num3 = (int)Math.Ceiling(bounds.Height * num);
-			int num4 = workingArea.X + workingArea.Width - num2 - 24;
-			int num5 = workingArea.Y + Math.Max(0, (workingArea.Height - num3) / 2);
-			((Window)this).Position = new PixelPoint(num4, num5);
+			// v2.0.0.20：位置记忆——无记忆位置时默认屏幕右端中间（工作区右缘向内 24px，垂直居中）
+			((Window)this).Position = ComputeDefaultPosition();
 		}
 		else
 		{
 			((Window)this).Position = new PixelPoint(_settings.WindowX, _settings.WindowY);
 		}
 		ClampToScreen();
+	}
+
+	/// <summary>v2.0.0.20：计算默认位置——屏幕右端中间（工作区右缘向内 24px，垂直居中）。</summary>
+	private PixelPoint ComputeDefaultPosition()
+	{
+		Screen primary = ((WindowBase)this).Screens.Primary;
+		double num = ((primary != null) ? primary.Scaling : 1.0);
+		PixelRect workingArea = ((primary != null) ? primary.WorkingArea : new PixelRect(0, 0, 1920, 1080));
+		Rect bounds = ((Visual)this).Bounds;
+		int num2 = (int)Math.Ceiling(bounds.Width * num);
+		bounds = ((Visual)this).Bounds;
+		int num3 = (int)Math.Ceiling(bounds.Height * num);
+		int num4 = workingArea.X + workingArea.Width - num2 - 24;
+		int num5 = workingArea.Y + Math.Max(0, (workingArea.Height - num3) / 2);
+		return new PixelPoint(num4, num5);
+	}
+
+	/// <summary>v2.0.0.20：恢复默认位置（屏幕右侧中间），供设置页「恢复默认位置」按钮调用；恢复后立即写入位置记忆。</summary>
+	public void ResetToDefaultPosition()
+	{
+		((Window)this).Position = ComputeDefaultPosition();
+		ClampToScreen();
+		CapturePosition();
 	}
 
 	private void StartRolling()
@@ -471,7 +498,7 @@ public class YrandWindow : Window
 		_lockedName = locked;
 		_names = roster.ToArray();
 		ToolTip.SetTip((Control)(object)_knob,
-			$"YRANDOM\n点一下抽人；长按 2 秒后拖动；滑动中再点一下立即定格\n本轮指纹 {_host.Fair.Fingerprint} · 第 {_host.Fair.TotalDraws + 1} 次\n{_host.ChanceBadge()}");
+			$"YRANDOM\n点一下抽人；长按 2 秒后拖动（松手不抽人）；滑动中再点一下立即定格\n本轮指纹 {_host.Fair.Fingerprint} · 第 {_host.Fair.TotalDraws + 1} 次\n{_host.ChanceBadge()}");
 		_continuousCount = 0;
 		_switchInterval = 150.0;
 		// 整个抽选过程只注册这一条通知；此后滚动/定格换名均原地更新，不再注册
